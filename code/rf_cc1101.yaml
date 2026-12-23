@@ -1,0 +1,144 @@
+esphome:
+  name: esp32-cc1101
+  friendly_name: CC1101 RF433
+
+preferences:
+#  flash_write_interval: 1s #если в проекте никаких набортных переменных не храним - то параметр не нужен
+
+esp32:
+  board: esp32dev
+  variant: esp32
+  framework:
+    type: esp-idf
+
+logger:
+#  level: ERROR
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_pwd
+
+wifi:
+  networks:
+    - ssid: !secret wifi1_ssid
+      password: !secret wifi1_pwd
+      id: WiFi1
+      manual_ip:
+        static_ip: 192.168.1.29
+        gateway: 192.168.1.1
+        subnet: 255.255.255.0
+        dns1: 192.168.1.1
+  
+  # Общие настройки для всех сетей
+  use_address: 192.168.1.29  # IP основной сети для OTA _сейчас_
+  power_save_mode: none
+
+  ap:
+    ssid: "ESP32-CC1101-RF433"
+    password: !secret ap_pwd
+
+  # reboot_timeout: 15min
+  # power_save_mode: none
+  # enable_on_boot: True
+  # fast_connect: On
+  # output_power: 8.5
+
+web_server:
+  port: 80 #для красоты
+
+captive_portal:
+
+spi:
+#  - id: spi_bus
+  clk_pin:  GPIO18      # SCLK (5)
+  mosi_pin: GPIO23      # MOSI (6)
+  miso_pin: GPIO19      # MISO (7)
+
+cc1101:
+  cs_pin: GPIO27        # CSN (4)
+  frequency: 433.92MHz
+  modulation_type: ASK/OOK
+
+remote_transmitter:
+  pin: GPIO25           # GDO0 (3)
+  carrier_duty_percent: 100%
+  non_blocking: true   # явно указать, устранить предупреждение
+  on_transmit:
+    then:
+      - cc1101.begin_tx
+  on_complete:
+    then:
+      - cc1101.begin_rx
+
+remote_receiver:
+  pin: GPIO26           # GDO2 (8)
+  #dump: all #раскоментируй, запусти, понажимай - в дебаге увидишь коды кнопок, которые вставишь ниже
+
+binary_sensor:
+  - platform: remote_receiver
+    name: "Пульт 1 - A"
+    rc_switch_raw:
+      code: '000111100111001000110001' #у меня 24-х битовые пульты попались с алика
+      protocol: 1
+    filters:
+      - delayed_off: 300ms
+
+  - platform: remote_receiver
+    name: "Пульт 1 - B"
+    rc_switch_raw:
+      code: '000111100111001000110010'
+      protocol: 1
+    filters:
+      - delayed_off: 300ms
+
+  - platform: remote_receiver
+    name: "Пульт 1 - C"
+    rc_switch_raw:
+      code: '000111100111001000110100'
+      protocol: 1
+    filters:
+      - delayed_off: 300ms
+
+  - platform: remote_receiver
+    name: "Пульт 1 - D"
+    rc_switch_raw:
+      code: '000111100111001000111000' #в моем случае - двигается последняя единица, но я рекоменую не угадывать, а восмотреть в дебаге, как я написал выше
+      protocol: 1
+    filters:
+      - delayed_off: 300ms
+
+  - platform: remote_receiver
+    name: "Пульт 2 - A"
+    rc_switch_raw:
+      code: '000010000110111000110001'
+      protocol: 1
+    filters:
+      - delayed_off: 300ms
+
+  - platform: remote_receiver
+    name: "Пульт 2 - B"
+    rc_switch_raw:
+      code: '000010000110111000110010'
+      protocol: 1
+    filters:
+      - delayed_off: 300ms
+
+  - platform: remote_receiver
+    name: "Пульт 2 - C"
+    rc_switch_raw:
+      code: '000010000110111000110100'
+      protocol: 1
+    filters:
+      - delayed_off: 300ms
+
+  - platform: remote_receiver
+    name: "Пульт 2 - D"
+    rc_switch_raw:
+      code: '000010000110111000111000'
+      protocol: 1
+    filters:
+      - delayed_off: 300ms
